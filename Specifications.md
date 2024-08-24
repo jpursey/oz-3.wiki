@@ -7,10 +7,11 @@ The OZ-3 is a virtual CPU, building on the general architecture ideas and quirks
 The goal of the OZ-3 is to be the heart of a "computer" exposed more or less directly in games and toy applications. It has the following top-level goals:
 
 * *Old school:* The OZ-3 is intended to "feel" like an old 16-bit style CPU from the 1980s and 1990s. However, it deliberately is not an actual copy, so programmers (gamers) have a sense of discovery and can't just take existing code and run it.
-* *Unique:* It has unique or uncommon features that diverge from most/any other CPU. In the OZ-3, the prime example is the separate, large, stack space.
+* *Unique:* It has unique or uncommon features that diverge from most/any other CPU. In the OZ-3, the prime example is the separate and configurable memory banks for code, stack, and memory.
 * *Simple:* While the CPU inspiration is certainly on the Z80/x86 side, there is more uniformity in the register layout and opcodes. This allows for less workarounds when programming (for instance, due to limited addressing modes supported by an opcode). It also makes programs shorter as a result, which is important with the relatively small memory footprint.
 * *Less boilerplate:* Assembly programming is always going to be verbose, but the OZ-3 has a generous amount of opcode space, and so in true CISC style, it supports several complex opcodes for commonly needed tasks (pushing/popping register sets, counting, looping, etc). This also adds to the discovery and options when it comes to optimization.
 * *Extensible:* The CPU is intended to be embeddable within a game, and so the architecture and runtime is designed to support external devices, coprocessors (including expanding opcodes), etc. without needing to change the core.
+* *Fun:* The processor is ridiculous and would never exist as a real processor. The bus requirements combined with the limited instructions are just silly. The cycle counts are self consistent and kinda real-ish, but not really. Overall, the design is likely actively hostile to an efficient hardware implementation. But that's not the point. It has the veneer of being real, but the decisions are based more about what would be fun -- especially in the context of a game.
 
 ### Backward compatibility
 
