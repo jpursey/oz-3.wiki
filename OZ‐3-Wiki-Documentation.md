@@ -1,8 +1,6 @@
-# OZ-3 Wiki Documentation
-
 This site contains all documentation on the OZ-3 virtual CPU, associated tools, devices, and the Ozzy Computer.
 
-## Top level site map
+# Top level site map
 
 * **History:** A brief backstory to the creation of the OZ-3. This answers the question of "why". Why does this exist? Why is it "3"? Why is it named "OZ"?
 * **Specifications:** The "hardware" specifications for the OZ-3.
