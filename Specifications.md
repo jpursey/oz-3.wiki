@@ -35,13 +35,42 @@ The OZ-3 is a modelled as 16-bit processor with limited support for 32-bit opera
 * **Ports:** The OZ-3 supports 32K logical I/O ports. Each I/O port has a 16-bit status line and a 16-bit data line.
 * **Interrupts:** The OZ-3 has 32 interrupts triggered via dedicated interrupt lines. Cores, coprocessors, and devices can trigger interrupts on the lines they are connected with. Multiple devices and coprocessors can share the same line, however as they share a line they will be unable to raise interrupts simultaneously. Each interrupt is mapped to an OZ-3 core, memory bank, and address stored in an interrupt vector settable by individual cores. 
 
+### Registers
+
+Registers define are the working 
+
+* **General purpose registers:** The general registers in the OZ-3 are fully interchangeable across opcodes for a given bit-depth. Notably (compared to the Z80/8080 and friends) there is no "accumulator" or "index" registers.
+  * *16-bit registers:* The OZ-3 has 8 general purpose 16-bit registers: R0 to R7.
+  * *32-bit registers:* The OZ-3 combines the 16-bit registers into pairs, yielding 4 general purpose 32-bit registers: D0 to D3. These are aliased over the 16-bit registers in little endian fashion, with R0 being the low 16-bits of D0 and R1 being the high 16-bits of D0.
+* **Special purpose registers:** The OZ-3 also has several dedicated special purpose registers. Unlike the general purpose registers, they are only accessed through dedicated opcodes, and are manipulated directly by the OZ-3 as part of general operation.
+  * *Program Counter:* The PC register indicates where the next instruction is located that the OZ-3 core will execute in the *code* memory bank.
+  * *Stack Pointer:* The SP register indicates where the top of the stack is in the *stack* memory bank. Like the Z80, the top of the stack points to the address of the last pushed value (not the one after it). The stack pointer register starts at zero and wraps around.
+  * *Memory cache registers:* The OZ-3 has four additional 16-bit temporary ALU registers M0 to M3 and corresponding 32-bit variants aliased over them (L0 and L1). These are never directly accessed, but used to temporarily store data from main memory if more than 16-bits is needed, or when operations involving the ALU is needed (the ALU only operates on registers).
+  * *Bank Map:" The BM register is a 16-bit register which indicates the banks being used by the core. OZ-3 code can configure the bank map for itself at any time. There are four bank assignments, each represented by 4 bits:
+    * *Code:* This specifies the bank the PC counter references, and where instructions and their immediate operands are fetched from.
+    * *Stack:* This specifies the bank the SP counter references, and where stack data is stored and retrieved.
+    * *Data:* This specifies the primary data bank for all direct and indirect addressing of main memory (all data that isn't the stack).
+    * *Overlay:* This specifies an overlay data bank which masks the primary data bank based on its read and write page masks. If it is set to the same or a lower numbered bank as the `data` bank then it is ignored (there is no overlay). For example, bank 4 can overlay bank 3, but not vice versa. Setting this to zero will always disable any overlay behavior.
+  * *Status:" The ST register is a 16-bit register that contains all status flags for the core. See Flags for details.
+* **Interrupts:**
+  * *Interrupt trigger:* The IT register is a 32-bit register that contains a bit indicating whether an interrupt was raised for that index. It is set by the triggering code (usually an external device or coprocessor), and then it is cleared by the interrupt handler itself.
+  * *Interrupt vector:* Each core has its own vector of 32 16-bit addresses which specify where the interrupt handler is located. If the address is zero, then no handler will be called (it doesn't not call address zero). Otherwise the address is called within the specified `code` bank when the interrupt fires.
+
+### Flags
+
+TODO
+
+## Instructions
+
+TODO
+
 ### Synchronization
 
-The OZ-3 has several cores, coprocessors, and devices all with access to overlapping resources like memory, ports, the interrupt vector, and coprocessors. Each of these have well defined synchronization guarantees that code can rely on (or have to deal with, depending on your point of view). 
+The OZ-3 has several cores, coprocessors, and devices all with access to overlapping resources like memory, ports, the interrupt vector, and coprocessors. This means there are lots of race conditions and possible synchronization issues, which is not *fun*. The OZ-3 provides very strong synchronizing guarantees at the operation level, with each operation effectively operating in an atomic-like fashion. It optimizes for ease of understanding over maximizing (virtual) performance in the interest of fun. In fact, due to the heavy synchronization guarantees, it provides an interesting opportunity for programmers (gamers) to find optimal ways to use the shared resources.
 
 #### Concurrent memory access
 
-Each core, coprocessor, and device may be configured to be able to access some or all of the available memory data banks. Fetch and store actions are implicitly fully synchronized, such that no two components are accessing the same memory bank at the same time. This is true for the duration of the operation (reads and writes). Any other cores and coprocessors will be put into a wait state until the preceding operation is complete. After the operation is complete, the highest priority core or coprocessor will be released from its wait state to run. Priorities are 16-bit signed integer values set statically by the machine configuration. The eight general purpose cores have priorities matching their ID (0-7). Each coprocessor has its own defined priority (see Coprocessors).
+Each core and coprocessor may be configured to be able to access one or more of the available memory data banks. Fetch and store actions are implicitly fully synchronized, such that no two components are accessing the same memory bank at the same time. This is true for the duration of the operation (both reads and writes). Any other cores and coprocessors will be put into a wait state until the preceding operation is complete. After the operation is complete, the highest priority core or coprocessor will be released from its wait state to run. Priorities are 16-bit signed integer values set statically by the machine configuration. The eight general purpose cores have priorities matching their ID (0-7). Each coprocessor has its own defined priority (see Coprocessors).
 
 As a simple example, a core may execute a `MOV R1 (20)` instruction (copy 16-bit value at address 20 to register R1). This will result in the following logical sequence of events:
 
@@ -68,31 +97,29 @@ If another core or coprocessor attempts to access the memory bank, it will be st
 1. Copy M1 to data bus
 1. Unlock memory bank
 
-### Registers
+#### Concurrent port access
 
-Registers define are the working 
+A port is a connection between a core and/or coprocessor and a single device. The only contention comes from multiple cores or processors attempting to read or write to a port at the same time. Like main memory, all port reads and writes are synchronized. Processors and coprocessors will enter a (likely very brief) wait state if they attempt to do a read or write to a port. There is no synchronization between instructions however, so it is important for a core or coprocessor to read/write both the status and value of a port, it must use the status based `INS` / `OUTS` instructions instead of the `IN` / `OUT` instructions.
 
-* **General purpose registers:** The general registers in the OZ-3 are fully interchangeable across opcodes for a given bit-depth. Notably (compared to the Z80/8080 and friends) there is no "accumulator" or "index" registers.
-  * *16-bit registers:* The OZ-3 has 8 general purpose 16-bit registers: R0 to R7.
-  * *32-bit registers:* The OZ-3 combines the 16-bit registers into pairs, yielding 4 general purpose 32-bit registers: D0 to D3. These are aliased over the 16-bit registers in little endian fashion, with R0 being the low 16-bits of D0 and R1 being the high 16-bits of D0.
-* **Special purpose registers:** The OZ-3 also has several dedicated special purpose registers. Unlike the general purpose registers, they are only accessed through dedicated opcodes, and are manipulated directly by the OZ-3 as part of general operation.
-  * *Program Counter:* The PC register indicates where the next instruction is located that the OZ-3 core will execute in the *code* memory bank.
-  * *Stack Pointer:* The SP register indicates where the top of the stack is in the *stack* memory bank. Like the Z80, the top of the stack points to the address of the last pushed value (not the one after it). The stack pointer register starts at zero and wraps around.
-  * *Memory cache registers:* The OZ-3 has four additional 16-bit temporary ALU registers M0 to M3 and corresponding 32-bit variants aliased over them (L0 and L1). These are never directly accessed, but used to temporarily store data from main memory if more than 16-bits is needed, or when operations involving the ALU is needed (the ALU only operates on registers).
-  * *Bank Map:" The BM register is a 16-bit register which indicates the banks being used by the core. OZ-3 code can configure the bank map for itself at any time. There are four bank assignments, each represented by 4 bits:
-    * *Code:* This specifies the bank the PC counter references, and where instructions and their immediate operands are fetched from.
-    * *Stack:* This specifies the bank the SP counter references, and where stack data is stored and retrieved.
-    * *Data:* This specifies the primary data bank for all direct and indirect addressing of main memory (all data that isn't the stack).
-    * *Overlay:* This specifies an overlay data bank which masks the primary data bank based on its read and write page masks. If it is set to the same or a lower numbered bank as the `data` bank then it is ignored (there is no overlay). For example, bank 4 can overlay bank 3, but not vice versa. Setting this to zero will always disable any overlay behavior.
-  * *Status:" The ST register is a 16-bit register that contains all status flags for the core. See Flags for details.
+#### Interrupts
 
-### Flags
+Coprocessors, cores, and external devices can all trigger interrupts, and so can attempt to trigger an interrupts at the same time. Triggering an interrupt takes no time (in a simulated sense), is uniquely triggered per core, and it can only be cleared by the core itself, so there is no race condition for the actual setting and clearing of the interrupt trigger. However, there are race conditions when triggering an interrupt while an interrupt is in progress. The OZ-3 takes a relatively simple approach to this:
 
-TODO
-
-## Instructions
-
-TODO
+* *Interrupt trigger:*
+  * Sets the associated bit for the interrupt in the `IT` register (interrupt vector trigger)
+  * Duplicate triggers (before handling) of the same interrupt are ignored (coprocessors and devices are notified whether this happens when they raise the interrupt)
+* *Interrupt detection:* 
+  * If the interrupt enable flag `I` is not set then control flow continues (interrupts are disabled).
+  * If no bits in the `IT` register are set, then control flow continues (there are no interrupts).
+  * All set bits that correspond to no input handler in the interrupt vector are cleared.
+  * If are still any interrupt bits set, then the lowest index set interrupt handler is started and the corresponding `IT` flag is reset (allowing for retrigger).
+* *Interrupt handing start:* 
+  * The current `PC` and `Status` registers are pushed onto the stack
+  * Status flag I is cleared. This disabled interrupts.
+  * The code can then optionally call `EI` and `DI` to enable and disable interrupts. This will re-enable interrupt detection allowing for nested interrupt handling. 
+* *Interrupt handling end:*
+  * The `PC` and `Status` registers are popped from the stack.
+  * This will restore interrupt handling to what it was before the interrupt began.
 
 ## Coprocessors
 
