@@ -88,24 +88,7 @@ As a simple example, a core may execute a `MOV R1 (20)` instruction (copy 16-bit
 1. Copy data bus value to R1
 1. Unlock memory bank.
 
-If another core or coprocessor attempts to access the memory bank, it will be stalled until after step 4. The duration of the lock is for the entire operation, including reads *and* writes. For example, a more complex (and longer) operation would be the `ADD [10] [20]` (add 32-bit value at address 10 to 32-bit value at address 20 and store in address 10):
-
-1. Lock memory bank
-1. Set address bus to 10
-1. Copy data bus to M0
-1. Set address bus to 11
-1. Copy data bus to M1
-1. Set address bus to 20
-1. Copy data bus to M2
-1. Set address bus to 21
-1. Copy data bus to M3
-1. 32-bit add: L0 <- L0 + L1
-1. Set data bus to 10
-1. Copy M0 to data bus
-1. Set data bus to 11
-1. Copy M1 to data bus
-1. Unlock memory bank
-
+If another core or coprocessor attempts to access the memory bank, it will be stalled until after step 4.
 ### Concurrent port access
 
 A port is a connection between a core and/or coprocessor and a single device. The only contention comes from multiple cores or processors attempting to read or write to a port at the same time. Like main memory, all port reads and writes are synchronized. Processors and coprocessors will enter a (likely very brief) wait state if they attempt to do a read or write to a port. There is no synchronization between instructions however, so it is important for a core or coprocessor to read/write both the status and value of a port, it must use the status based `INS` / `OUTS` instructions instead of the `IN` / `OUT` instructions.
