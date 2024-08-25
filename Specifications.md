@@ -37,7 +37,7 @@ The OZ-3 is a modelled as 16-bit processor with limited support for 32-bit opera
 
 ### Registers
 
-Registers define are the working 
+Registers define the working set memory and status for each OZ-3 core. They are private to the core, and so are only directly accessible by code running within the core directly.
 
 * **General purpose registers:** The general registers in the OZ-3 are fully interchangeable across opcodes for a given bit-depth. Notably (compared to the Z80/8080 and friends) there is no "accumulator" or "index" registers.
   * *16-bit registers:* The OZ-3 has 8 general purpose 16-bit registers: R0 to R7.
@@ -45,7 +45,7 @@ Registers define are the working
 * **Special purpose registers:** The OZ-3 also has several dedicated special purpose registers. Unlike the general purpose registers, they are only accessed through dedicated opcodes, and are manipulated directly by the OZ-3 as part of general operation.
   * *Program Counter:* The PC register indicates where the next instruction is located that the OZ-3 core will execute in the *code* memory bank.
   * *Stack Pointer:* The SP register indicates where the top of the stack is in the *stack* memory bank. Like the Z80, the top of the stack points to the address of the last pushed value (not the one after it). The stack pointer register starts at zero and wraps around.
-  * *Memory cache registers:* The OZ-3 has four additional 16-bit temporary ALU registers M0 to M3 and corresponding 32-bit variants aliased over them (L0 and L1). These are never directly accessed, but used to temporarily store data from main memory if more than 16-bits is needed, or when operations involving the ALU is needed (the ALU only operates on registers).
+  * *Cache registers:* The OZ-3 has two additional 16-bit temporary registers C0 to C1 and a corresponding 32-bit variant aliased over them (CC). These cannot be directly accessed by code, but used to temporarily store immediate data, or when operations involving the ALU is needed (the ALU only operates on registers).
   * *Bank Map:" The BM register is a 16-bit register which indicates the banks being used by the core. OZ-3 code can configure the bank map for itself at any time. There are four bank assignments, each represented by 4 bits:
     * *Code:* This specifies the bank the PC counter references, and where instructions and their immediate operands are fetched from.
     * *Stack:* This specifies the bank the SP counter references, and where stack data is stored and retrieved.
@@ -58,17 +58,26 @@ Registers define are the working
 
 ### Flags
 
-TODO
+Each OZ-3 core has several flags stored in the `ST` status register:
+
+| Bit | Flag | Name      | Description                                                   |
+| --- | ---- | --------- | ------------------------------------------------------------- |
+|  0  |  Z   | Zero      | Set when an operation results in zero                         |
+|  1  |  S   | Sign      | Set when an operation results in the high bit set             |
+|  2  |  C   | Carry     | Set when an operation causes an unsigned overflow             |
+|  3  |  O   | Overflow  | Set when an operation causes a signed overflow                |
+|  4  |  I   | Interrupt | When set, interrupts are enabled                              |
+|  8  |  T   | Trap      | When set, the core automatically halts after each instruction |
 
 ## Instructions
 
 TODO
 
-### Synchronization
+## Synchronization
 
 The OZ-3 has several cores, coprocessors, and devices all with access to overlapping resources like memory, ports, the interrupt vector, and coprocessors. This means there are lots of race conditions and possible synchronization issues, which is not *fun*. The OZ-3 provides very strong synchronizing guarantees at the operation level, with each operation effectively operating in an atomic-like fashion. It optimizes for ease of understanding over maximizing (virtual) performance in the interest of fun. In fact, due to the heavy synchronization guarantees, it provides an interesting opportunity for programmers (gamers) to find optimal ways to use the shared resources.
 
-#### Concurrent memory access
+### Concurrent memory access
 
 Each core and coprocessor may be configured to be able to access one or more of the available memory data banks. Fetch and store actions are implicitly fully synchronized, such that no two components are accessing the same memory bank at the same time. This is true for the duration of the operation (both reads and writes). Any other cores and coprocessors will be put into a wait state until the preceding operation is complete. After the operation is complete, the highest priority core or coprocessor will be released from its wait state to run. Priorities are 16-bit signed integer values set statically by the machine configuration. The eight general purpose cores have priorities matching their ID (0-7). Each coprocessor has its own defined priority (see Coprocessors).
 
@@ -97,28 +106,33 @@ If another core or coprocessor attempts to access the memory bank, it will be st
 1. Copy M1 to data bus
 1. Unlock memory bank
 
-#### Concurrent port access
+### Concurrent port access
 
 A port is a connection between a core and/or coprocessor and a single device. The only contention comes from multiple cores or processors attempting to read or write to a port at the same time. Like main memory, all port reads and writes are synchronized. Processors and coprocessors will enter a (likely very brief) wait state if they attempt to do a read or write to a port. There is no synchronization between instructions however, so it is important for a core or coprocessor to read/write both the status and value of a port, it must use the status based `INS` / `OUTS` instructions instead of the `IN` / `OUT` instructions.
 
-#### Interrupts
+### Interrupts
 
 Coprocessors, cores, and external devices can all trigger interrupts, and so can attempt to trigger an interrupts at the same time. Triggering an interrupt takes no time (in a simulated sense), is uniquely triggered per core, and it can only be cleared by the core itself, so there is no race condition for the actual setting and clearing of the interrupt trigger. However, there are race conditions when triggering an interrupt while an interrupt is in progress. The OZ-3 takes a relatively simple approach to this:
 
-* *Interrupt trigger:*
-  * Sets the associated bit for the interrupt in the `IT` register (interrupt vector trigger)
-  * Duplicate triggers (before handling) of the same interrupt are ignored (coprocessors and devices are notified whether this happens when they raise the interrupt)
-* *Interrupt detection:* 
-  * If the interrupt enable flag `I` is not set then control flow continues (interrupts are disabled).
-  * If no bits in the `IT` register are set, then control flow continues (there are no interrupts).
-  * All set bits that correspond to no input handler in the interrupt vector are cleared.
-  * If are still any interrupt bits set, then the lowest index set interrupt handler is started and the corresponding `IT` flag is reset (allowing for retrigger).
-* *Interrupt handing start:* 
-  * The current `PC` and `Status` registers are pushed onto the stack
-  * Status flag I is cleared. This disabled interrupts.
-  * The code can then optionally call `EI` and `DI` to enable and disable interrupts. This will re-enable interrupt detection allowing for nested interrupt handling. 
-* *Interrupt handling end:*
-  * The `PC` and `Status` registers are popped from the stack.
+1. *Interrupt trigger:* Any time (0 cycles)
+   * Sets the associated bit for the interrupt in the `IT` register (interrupt vector trigger)
+   * Duplicate triggers (before handling) of the same interrupt are ignored (coprocessors and devices are notified whether this happens when they raise the interrupt)
+2. *Interrupt detection:* After each instruction completes (0 cycles)
+   * If the interrupt enable flag `I` is not set then control flow continues (interrupts are disabled).
+   * If no bits in the `IT` register are set, then control flow continues (there are no interrupts).
+   * Continues to interrupt handler mapping (#3)
+3. *Interrupt handler mapping:* (1+ cycles)
+   * The lowest index set interrupt handler is determined and `IT` flag is resets.
+   * If the handler is not set (add 1 cycle)
+     * If `IT` is not set, continue with normal code execution then control flow continues.
+     * If any bit in `IT` is set, restart interrupt handler mapping (#3)
+   * Continues to interrupt handling (#4)
+4. *Interrupt handling:* (3 cycles)
+   * The current `PC` and `ST` registers are pushed onto the stack
+   * Status flag I is cleared. This disables interrupts.
+   * The code can then optionally call `EI` and `DI` to enable and disable interrupts for the duration of this interrupt handler.
+4. *Interrupt handling end:* (3 cycles)
+  * The `PC` and `ST` registers are popped from the stack.
   * This will restore interrupt handling to what it was before the interrupt began.
 
 ## Coprocessors
