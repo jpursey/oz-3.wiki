@@ -20,9 +20,9 @@ While its intended use cases is the same as the OZ-1 and OZ-2, it is not backwar
 * Simplify the organization of the opcodes (grouping similar opcodes together).
 * Replacing the "error" flag with an "overflow" flag in the Z80 style which better supports signed integer use cases. The "error" flag was very unconventional, ambiguous (what was the error), and didn't really fit with the goals of the machine anyway.
 * Changing floating point operations to be more of a coprocessor-style approach (separate registers and parallel execution).
-* Add support for expanded memory banks allowing for up to 1 Miw of RAM. This changes addressing modes.
-* Remove the separate concept of an "address stack" and just use the single "stack" memory (64 Kiw). The (now single) stack also follows the more typical pattern of pushing onto the stack decrements the stack pointer.
-* Refine interrupt handling to support both non-maskable interrupts and also auto-disable interrupts within an interrupt handler.
+* Remove the separate concept of an "address stack" and just use the single "stack" memory. The (now single) stack also follows the more typical pattern of pushing onto the stack decrements the stack pointer.
+* Unify the memory model by adding 16 banks of memory (64Kiw each). The code, stack, and data can all be assigned to separate (or the same) bank of memory. This also plays nicely with multiple cores).
+* Overhaul addressing modes, supporting index style addressing directly, and remove ability to do memory-to-memory operations. A register always holds a result, and a `MOV` to memory is only supported from a register. Explicit memory-to-memory block operations are supported via a DMA coprocessor.
 
 ## Hardware specification
 
@@ -37,7 +37,7 @@ The OZ-3 is a modelled as 16-bit processor with limited support for 32-bit opera
 
 ### Registers
 
-Registers define the working set memory and status for each OZ-3 core. They are private to the core, and so are only directly accessible by code running within the core directly.
+Registers define the working set memory and status for each OZ-3 core. They are private to the core, and so are only directly accessible by code running within the core.
 
 * **General purpose registers:** The general registers in the OZ-3 are fully interchangeable across opcodes for a given bit-depth. Notably (compared to the Z80/8080 and friends) there is no "accumulator" or "index" registers.
   * *16-bit registers:* The OZ-3 has 8 general purpose 16-bit registers: R0 to R7.
