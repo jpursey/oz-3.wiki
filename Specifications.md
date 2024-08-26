@@ -50,7 +50,6 @@ Registers define the working set memory and status for each OZ-3 core. They are 
     * *Code:* This specifies the bank the PC counter references, and where instructions and their immediate operands are fetched from.
     * *Stack:* This specifies the bank the SP counter references, and where stack data is stored and retrieved.
     * *Data:* This specifies the primary data bank for all direct and indirect addressing of main memory (all data that isn't the stack).
-    * *Overlay:* This specifies an overlay data bank which masks the primary data bank based on its read and write page masks. If it is set to the same or a lower numbered bank as the `data` bank then it is ignored (there is no overlay). For example, bank 4 can overlay bank 3, but not vice versa. Setting this to zero will always disable any overlay behavior.
   * *Status:" The ST register is a 16-bit register that contains all status flags for the core. See Flags for details.
 * **Interrupts:**
   * *Interrupt trigger:* The IT register is a 32-bit register that contains a bit indicating whether an interrupt was raised for that index. It is set by the triggering code (usually an external device or coprocessor), and then it is cleared by the interrupt handler itself.
@@ -79,16 +78,26 @@ The OZ-3 has several cores, coprocessors, and devices all with access to overlap
 
 ### Concurrent memory access
 
-Each core and coprocessor may be configured to be able to access one or more of the available memory data banks. Fetch and store actions are implicitly fully synchronized, such that no two components are accessing the same memory bank at the same time. This is true for the duration of the operation (both reads and writes). Any other cores and coprocessors will be put into a wait state until the preceding operation is complete. After the operation is complete, the highest priority core or coprocessor will be released from its wait state to run. Priorities are 16-bit signed integer values set statically by the machine configuration. The eight general purpose cores have priorities matching their ID (0-7). Each coprocessor has its own defined priority (see Coprocessors).
+Each core and coprocessor may be configured to be able to access one or more of the available memory data banks. Fetch and store actions are implicitly fully synchronized, such that no two components are accessing the same memory bank at the same time. This is true for the duration the operation requires the memory bank (both reads and writes). Any other cores and coprocessors will be put into a wait state until the preceding operation is complete for the specified memory bank operation.
 
-As a simple example, a core may execute a `MOV R1 (20)` instruction (copy 16-bit value at address 20 to register R1). This will result in the following logical sequence of events:
+After the operation is complete, the highest priority core or coprocessor will be released from its wait state to run. Priorities are 16-bit signed integer values set statically by the machine configuration. The eight general purpose cores have priorities matching their ID (0-7). Each coprocessor has its own defined priority (see Coprocessors).
 
-1. Lock memory bank
-1. Set address bus to 20
-1. Copy data bus value to R1
-1. Unlock memory bank.
+As a simple example, a core may execute a `MOV R1 (1234)` instruction (copy 16-bit value at address 20 to register R1). This will result in the following instruction microcode:
 
-If another core or coprocessor attempts to access the memory bank, it will be stalled until after step 4.
+| **Microcode** | **Cycles** | **Description**
+| ------------- | ---------- | ---------------
+| `LK.C`        |     ---    | Lock *CODE* memory bank.
+| `ADR.C(PC)`   |      1     | Set *CODE* address bus to `PC`.
+| `ID`          |      1     | Read opcode from *CODE* data bus, and decode it. This also advances `PC` by 2.
+| `LDW.C(A)`    |      1     | Read 16-bit word containing `1234` from the *CODE* data bus into register `A`.
+| `UL.C`        |     ---    | Unlock *CODE* memory bank.
+| `LK.D`        |     ---    | Lock *DATA* memory bank.
+| `ADR.D(A)`    |      1     | Set *DATA* address bus to `1234` stored in `A`.
+| `LDW.D(R1)`   |      1     | Reads 16-bit word from *DATA* data bus into register `R1`.
+| `UL.D`        |     ---    | Unlocks *DATA* memory bank.
+
+The total execution time of this instruction is 5 cycles (memory bank locks and unlocks are logically instantaneous). Other cores and coprocessors are blocked from accessing the *CODE* memory bank for the first three cycles and the *DATA* memory bank of the last two cycles. If the OZ-3 core has mapped the *CODE* and *DATA* memory banks to the same physical bank, then other cores and coprocessors will be blocked from that memory memory bank for the entire 5 cycles of execution.
+
 ### Concurrent port access
 
 A port is a connection between a core and/or coprocessor and a single device. The only contention comes from multiple cores or processors attempting to read or write to a port at the same time. Like main memory, all port reads and writes are synchronized. Processors and coprocessors will enter a (likely very brief) wait state if they attempt to do a read or write to a port. There is no synchronization between instructions however, so it is important for a core or coprocessor to read/write both the status and value of a port, it must use the status based `INS` / `OUTS` instructions instead of the `IN` / `OUT` instructions.
