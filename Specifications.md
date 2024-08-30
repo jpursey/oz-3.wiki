@@ -43,8 +43,9 @@ Registers define the working set memory and status for each OZ-3 core. They are 
   * *16-bit registers:* The OZ-3 has 8 general purpose 16-bit registers: R0 to R7.
   * *32-bit registers:* The OZ-3 combines the 16-bit registers into pairs, yielding 4 general purpose 32-bit registers: D0 to D3. These are aliased over the 16-bit registers in little endian fashion, with R0 being the low 16-bits of D0 and R1 being the high 16-bits of D0.
 * **Special purpose registers:** The OZ-3 also has several dedicated special purpose registers. Unlike the general purpose registers, they are only accessed through dedicated opcodes, and are manipulated directly by the OZ-3 as part of general operation.
-  * *Program Counter:* The PC register indicates where the next instruction is located that the OZ-3 core will execute in the *code* memory bank.
+  * *Program Counter:* The PC register indicates where the next instruction is located that the OZ-3 core will execute in the *code* memory bank. The PC register wraps around if execution passes the top of memory.
   * *Stack Pointer:* The SP register indicates where the top of the stack is in the *stack* memory bank. Like the Z80, the top of the stack points to the address of the last pushed value (not the one after it). The stack pointer register starts at zero and wraps around.
+  * *Data Pointer:* The DP register indicates where the bottom of main memory is in the *data* memory bank. This wraps around if the DP+offset is greater than 65535.
   * *Cache registers:* The OZ-3 has two additional 16-bit temporary registers C0 to C1 and a corresponding 32-bit variant aliased over them (CC). These cannot be directly accessed by code, but used to temporarily store immediate data, or when operations involving the ALU is needed (the ALU only operates on registers).
   * *Bank Map:" The BM register is a 16-bit register which indicates the banks being used by the core. OZ-3 code can configure the bank map for itself at any time. There are four bank assignments, each represented by 4 bits:
     * *Code:* This specifies the bank the PC counter references, and where instructions and their immediate operands are fetched from.
