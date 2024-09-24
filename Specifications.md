@@ -100,9 +100,9 @@ As a simple example, a core may execute the `MOV R1 (1234)` instruction from the
 
 | **Microcode** | **Cycles** | **Description**
 | ------------- | ---------- | ---------------
-| <cpu fetch>   |     ---    | Lock *CODE* memory bank.
-| <cpu fetch>   |      1     | Set *CODE* address bus to `PC`.
-| <cpu fetch>   |      1     | Read opcode from *CODE* data bus, and decode it. `a` is set to `R1`. This also advances `PC` by 2.
+| *cpu fetch*   |     ---    | Lock *CODE* memory bank.
+| *cpu fetch*   |      1     | Set *CODE* address bus to `PC`.
+| *cpu fetch*   |      1     | Read opcode from *CODE* data bus, and decode it. `a` is set to `R1`. This also advances `PC` by 2.
 | `LD(C1)`      |      1     | Read 16-bit word containing `1234` from the *CODE* data bus into register `C1`.
 | `UL`          |     ---    | Unlock *CODE* memory bank.
 | `LK(DATA)`    |     ---    | Lock *DATA* memory bank.
