@@ -46,7 +46,17 @@ Microcode operations take arguments of specific types:
 
 ## Microcode Definitions
 
-### `MSTC(s);`
+The following operations are documented first by their microcode assembly
+opcode and required arguments and types. For instance `OP(z,r);` means that
+the operation requires two arguments, the first of which is a `ZSCOI` flag mask
+and the second is a word register.
+
+In the description, the arguments are referred to as follows:
+
+* **`arg1`, `arg2`:** The literal argument value provided (anything but `r`).
+* **`reg1`, `reg2`:** The register value provided to the argument index (`r`).
+
+### `MSC(s);`
 
 **Cycles:** 0
 
@@ -54,7 +64,7 @@ Clears any flags specified in `arg1` from microcode `ZSCOI` status flags (`MST`)
 
     MST = MST & ~arg1
 
-### `MSTS(s);`
+### `MSS(s);`
 
 **Cycles:** 0
 
@@ -62,7 +72,7 @@ Sets any flags specified in `arg1` inside microcode `ZSCOI` status flags (`MST`)
 
     MST = MST | arg1
 
-### `MSTX(s);`
+### `MSX(s);`
 
 **Cycles:** 0
 
@@ -70,7 +80,7 @@ Exclusively ors `arg1` with microcode `ZSCOI` status (`MST`):
 
     MST = MST ^ arg1
 
-### `MSTM(s,r);`
+### `MSM(s,r);`
 
 **Cycles:** 1
 
@@ -79,7 +89,7 @@ flags (`MST`):
 
     MST = (MST & ~arg1) | (reg2 & arg1)
 
-### `MSTR(s,s);`
+### `MSR(s,s);`
 
 **Cycles:** 0
 
@@ -141,7 +151,7 @@ unlocked before microcode execution completes in the instruction.
 Sets the memory bank address bus to `reg1`. The memory bank must be locked
 from `LK`.
 
-### `LADR(r);`
+### `LAD(r);`
 
 **Cycles:** 0
 
