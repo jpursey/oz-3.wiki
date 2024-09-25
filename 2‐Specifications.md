@@ -1,6 +1,6 @@
 ## Design philosophy
 
-The OZ-3 is a virtual CPU, building on the general architecture ideas and quirks of the OZ-1 and OZ-2 (see [History](1.-history)). 
+The OZ-3 is a virtual CPU, building on the general architecture ideas and quirks of the OZ-1 and OZ-2 (see [History](1-history)). 
 
 ### Just quirky enough
 
@@ -41,7 +41,7 @@ The OZ-3 is a modeled as 16-bit processor with up to 8 cores, up to 16 banks of 
 
 ### Registers
 
-Registers define the working set memory and status for each OZ-3 core. They are private to the core, and so are only directly accessible by code running within the core.
+Registers define the working set memory and status for each OZ-3 core. They are unique to each core, and generally are only directly accessible by code running within the core (cores can access each other's registers in a limited fashion via multi-core instructions).
 
 * **General purpose registers:** The general registers in the OZ-3 are fully interchangeable across opcodes for a given bit-depth. Notably (compared to the Z80/8080 and friends) there is no "accumulator" or "index" registers.
   * *16-bit registers:* The OZ-3 has 8 general purpose 16-bit registers: `R0` to `R7`. In the default instruction set, these registers may also be used for addressing memory (with an scalar offset). When used in this way, registers `R0` to `R3` refer to the `DATA` memory bank, registers `R4` to `R5` refer to the `EXTRA` memory bank (data bank #2), and registers `R6` to `R7` refer to the `STACK` data bank. A standard calling convention is to use `R7` as the "base pointer" for the stack.
@@ -56,7 +56,7 @@ Registers define the working set memory and status for each OZ-3 core. They are 
   * *`DATA`:* This specifies the primary data bank for all direct and indirect addressing of main memory (data that isn't the stack). In the default instruction set, the `BP` register references this bank, as well as the general purpose registers `R0` to `R3`. In many cases, the `DATA` bank and the `STACK` bank may map to the same physical memory.
   * *`EXTRA`:* This specifies the secondary data bank for general purpose use. In the default instruction set, the general purpose registers `R4` to `R5` refer to this bank. This may be used to access additional memory, or to provide additional register addressing into same bank as is mapped to `STACK` or `DATA`.
 * **Status/Control register:** The `ST` register is a 16-bit register that contains all status flags for the core. See Flags for details.
-* **Cache registers:** The OZ-3 has three additional 16-bit temporary registers C0 to C2. These are reset for every instruction and are intended for microcode execution only. In the default instruction set, these are not addressable outside of instruction microcode, as it would be meaningless to do so (they would always be the same value).
+* **Cache registers:** The OZ-3 has three additional 16-bit temporary registers `C0` to `C2`. These are reset for every instruction and are intended for microcode execution only. In the default instruction set, these are not addressable outside of instruction microcode, as it would be meaningless to do so (they would always be the same value).
 * **Interrupts:**
   * *Interrupt trigger:* The IT register is a 32-bit register that contains a bit indicating whether an interrupt was raised for that index. It is set by the triggering code (usually an external device or coprocessor), and then it is cleared when the core handles the interrupt (whether it is mapped to a handler or not).
   * *Interrupt vector:* Each core has its own vector of 32 16-bit addresses which specify where the interrupt handler is located. If the address is zero, then no handler will be called (it doesn't not call address zero). Otherwise the address is called within the specified `code` bank when the interrupt fires. The current `PC` and `ST` registers are pushed onto the stack (pointed to by `SP`), so they can be restored later (by the `IRET` instruction in the default instruction set, which uses the `IRT` microcode). The `ST` flag is also cleared (so interrupts are disabled, while the handler runs).
@@ -80,7 +80,7 @@ Each OZ-3 core has several flags stored in the `ST` status and control register.
 
 ## Instruction Set
 
-The OZ-3 core does not have a fixed instruction set. Instead, each OZ-3 core can be configured with either the OZ-3 default instruction set (TODO: link to documentation), an extension of the instruction set, or a completely different application-specific instruction set. Instructions within an instruction set are implemented in terms of OZ-3 [microcode assembly](2.1.-microcode) which defines the execution engine for the core. 
+The OZ-3 core does not have a fixed instruction set. Instead, each OZ-3 core can be configured with either the OZ-3 default instruction set (TODO: link to documentation), an extension of the instruction set, or a completely different application-specific instruction set. Instructions within an instruction set are implemented in terms of OZ-3 [microcode assembly](2.1-microcode) which defines the execution engine for the core. 
 
 Instruction sets may be defined explicitly in host application code, or externally via an instruction set text file. Each instruction set can have up to 65536 unique instructions (lots!), each with its own custom microcode. The OZ-3 assembler supports all defined syntax for the instruction set and can generate machine code that an OZ-3 core using the same instruction set will be able to run.
 
