@@ -1,4 +1,0 @@
-### [[Home]]
-### [[History]]
-### [[Specifications]]
-* [[Microcode]]
