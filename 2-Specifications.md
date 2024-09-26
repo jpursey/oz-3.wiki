@@ -44,7 +44,7 @@ The OZ-3 is a modeled as 16-bit processor with up to 8 cores, up to 16 banks of 
 Registers define the working set memory and status for each OZ-3 core. They are unique to each core, and generally are only directly accessible by code running within the core (cores can access each other's registers in a limited fashion via multi-core instructions).
 
 * **General purpose registers:** The general registers in the OZ-3 are fully interchangeable across opcodes for a given bit-depth. Notably (compared to the Z80/8080 and friends) there is no "accumulator" or "index" registers.
-  * *16-bit registers:* The OZ-3 has 8 general purpose 16-bit registers: `R0` to `R7`. In the default instruction set, these registers may also be used for addressing memory (with an scalar offset). When used in this way, registers `R0` to `R3` refer to the `DATA` memory bank, registers `R4` to `R5` refer to the `EXTRA` memory bank (data bank #2), and registers `R6` to `R7` refer to the `STACK` data bank. A standard calling convention is to use `R7` as the "base pointer" for the stack.
+  * *16-bit registers:* The OZ-3 has 8 general purpose 16-bit registers: `R0` to `R7`.
   * *32-bit registers:* The OZ-3 combines the 16-bit registers into pairs, yielding 4 general purpose 32-bit registers: `D0` to `D3`. These are aliased over the 16-bit registers in little endian fashion, with `R0` being the low 16-bits of `D0` and `R1` being the high 16-bits of `D0`.
 * **Special purpose address registers:** The OZ-3 also has several dedicated special purpose registers. These refer to addresses in each primary data bank and may be offset with a scalar value when referencing memory. Unlike the general purpose registers, they also have meaning tied to dedicated opcodes, and are manipulated directly by the OZ-3 as part of general operation.
   * *Program Counter:* The `PC` register indicates where the next instruction is located that the OZ-3 core will execute in the `CODE` memory bank. The PC register wraps around if execution passes the top of memory.
@@ -60,6 +60,28 @@ Registers define the working set memory and status for each OZ-3 core. They are 
 * **Interrupts:**
   * *Interrupt trigger:* The IT register is a 32-bit register that contains a bit indicating whether an interrupt was raised for that index. It is set by the triggering code (usually an external device or coprocessor), and then it is cleared when the core handles the interrupt (whether it is mapped to a handler or not).
   * *Interrupt vector:* Each core has its own vector of 32 16-bit addresses which specify where the interrupt handler is located. If the address is zero, then no handler will be called (it doesn't not call address zero). Otherwise the address is called within the specified `code` bank when the interrupt fires. The current `PC` and `ST` registers are pushed onto the stack (pointed to by `SP`), so they can be restored later (by the `IRET` instruction in the default instruction set, which uses the `IRT` microcode). The `ST` flag is also cleared (so interrupts are disabled, while the handler runs).
+
+All 16-bit registers also have a well defined association with a memory bank. This is used by the default instruction set for operations support memory addressing by register (with or without an offset).
+
+| Register | Memory bank association |
+| -------- | ----------------------- |
+|   `R0`   |         `DATA`          |
+|   `R1`   |         `DATA`          |
+|   `R2`   |         `DATA`          |
+|   `R3`   |         `DATA`          |
+|   `R4`   |         `EXTRA`         |
+|   `R5`   |         `EXTRA`         |
+|   `R6`   |         `STACK`         |
+|   `R7`   |         `STACK`         |
+|   `C0`   |         `CODE`          |
+|   `C1`   |         `CODE`          |
+|   `C2`   |         `CODE`          |
+|   `PC`   |         `CODE`          |
+|   `SP`   |         `STACK`         |
+|   `DP`   |         `DATA`          |
+|   `ST`   |         `CODE`          |
+|   `BM`   |         `CODE`          |
+
 
 ### Flags
 
