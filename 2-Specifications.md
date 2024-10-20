@@ -33,11 +33,11 @@ The OZ-3 is a modeled as 16-bit processor with up to 8 cores, up to 16 banks of 
 
 * **Main memory:** The OZ-3 supports up to 16 banks of memory each with 64 Kiw of address space. The memory is general purpose, and is used for code, data, and device memory mapping. Each memory bank has a dedicated 16-bit address bus and 16-bit data bus, which is shared across any cores, coprocessors, and external devices that support memory mapping. Each memory bank is logically divided into 16 pages (4 KiW each), and is statically configured with a 16-bit read mask and a 16-bit write mask indicating the read/write access permissions for each page. In addition each memory bank supports a contiguous range of pages that can be memory mapped to a single device or coprocessor (or really, anything). The read/write masks cannot be changed by OZ-3 code at runtime, it is part of the system configuration.
 * **Cores:** The OZ-3 CPU supports up to 8 cores that run in parallel. Each core has its own dedicated set of registers, interrupt vector, and ability to fetch, decode, and execute opcodes. However, all cores share main memory, ports, and coprocessors. Each core is associated with up to four memory banks simultaneously: one for code (`CODE`), one for the stack (`STACK`), and two for general purpose data (`DATA` and `EXTRA`).
-* **Ports:** The OZ-3 supports 1024 logical I/O ports. Each I/O port caches two 16-bit words and a single status word (which may be zero or one). Reading and writing to ports is controlled by three mode flags which may be freely set, cleared, or combined:
+* **Ports:** The OZ-3 supports 256 logical I/O ports. Each I/O port caches two 16-bit words and a single status word (which may be zero or one). Reading and writing to ports is controlled by three mode flags which may be freely set, cleared, or combined:
   * Test (T): This tests the status of the port and either performs the read/write or not as follows: read only if the status is 1, and write only if the status is 0.
   * Status (S): This updates the status of port as follows: read sets the status to 0, and write sets the status to 1.
   * Address (A): This updates the internal address of the port after the read/write to the other 16-bit word. For instance, if the `A` flag is set the first read will be the first word and the second read will be the second word. If a third read occurs, it will be the first word again.
-* **Interrupts:** The OZ-3 has 32 interrupts triggered via dedicated interrupt lines. Cores, coprocessors, and devices (or the host application) can trigger interrupts on the lines they are connected with. Multiple devices and coprocessors can share the same line, however as they share a line they will be unable to raise interrupts simultaneously. Each interrupt is independently handled by each OZ-3 core, with the address stored in an interrupt vector settable by individual cores. This means two cores may both handle the same interrupt when it is raised, or cores may be assigned to different interrupts (as determined by their software). 
+* **Interrupts:** The OZ-3 has 32 interrupts triggered via dedicated interrupt lines per core. Cores, coprocessors, and devices (or the host application) can trigger interrupts on the lines they are connected with. Multiple devices and coprocessors can share the same line, however as they share a line they will be unable to raise interrupts simultaneously. Each interrupt is independently handled by each OZ-3 core, with the address stored in an interrupt vector settable by individual cores. This means two cores may both handle the same interrupt when it is raised, or cores may be assigned to different interrupts (as determined by their software). 
 
 ### Registers
 
@@ -46,20 +46,20 @@ Registers define the working set memory and status for each OZ-3 core. They are 
 * **General purpose registers:** The general registers in the OZ-3 are fully interchangeable across opcodes for a given bit-depth. Notably (compared to the Z80/8080 and friends) there is no "accumulator" or "index" registers.
   * *16-bit registers:* The OZ-3 has 8 general purpose 16-bit registers: `R0` to `R7`.
   * *32-bit registers:* The OZ-3 combines the 16-bit registers into pairs, yielding 4 general purpose 32-bit registers: `D0` to `D3`. These are aliased over the 16-bit registers in little endian fashion, with `R0` being the low 16-bits of `D0` and `R1` being the high 16-bits of `D0`.
-* **Special purpose address registers:** The OZ-3 also has several dedicated special purpose registers. These refer to addresses in each primary data bank and may be offset with a scalar value when referencing memory. Unlike the general purpose registers, they also have meaning tied to dedicated opcodes, and are manipulated directly by the OZ-3 as part of general operation.
-  * *Program Counter:* The `PC` register indicates where the next instruction is located that the OZ-3 core will execute in the `CODE` memory bank. The PC register wraps around if execution passes the top of memory.
-  * *Stack Pointer:* The `SP` register indicates where the top of the stack is in the `STACK` memory bank. Like the Z80, the top of the stack points to the address of the last pushed value (not the one after it). The stack pointer register starts at zero and wraps around.
-  * *Data Pointer:* The `DP` register indicates where the bottom of main memory is in the `DATA` memory bank. Unlike other registers, in the default instruction set, this is the only register that can be offset with another register (not just a scalar value).
-* **Bank Map:** The `BM` register is a 16-bit register which indicates the banks being used by the core. OZ-3 code can configure the bank map with the `RST` instruction in the default instruction set. There are four bank assignments, each represented by 4 bits. Bank assignments can all refer to the same physical memory bank.
-  * *`CODE`:* This specifies the bank the `PC` register references, and where instructions and their immediate operands are fetched from.
-  * *`STACK`:* This specifies the bank the `SP` register references, and where stack data is stored and retrieved. In the default instruction set, general purpose registers `R6` to `R7` also refer to addresses in this bank.
-  * *`DATA`:* This specifies the primary data bank for all direct and indirect addressing of main memory (data that isn't the stack). In the default instruction set, the `BP` register references this bank, as well as the general purpose registers `R0` to `R3`. In many cases, the `DATA` bank and the `STACK` bank may map to the same physical memory.
-  * *`EXTRA`:* This specifies the secondary data bank for general purpose use. In the default instruction set, the general purpose registers `R4` to `R5` refer to this bank. This may be used to access additional memory, or to provide additional register addressing into same bank as is mapped to `STACK` or `DATA`.
-* **Status/Control register:** The `ST` register is a 16-bit register that contains all status flags for the core. See Flags for details.
-* **Cache registers:** The OZ-3 has three additional 16-bit temporary registers `C0` to `C2`. These are reset for every instruction and are intended for microcode execution only. In the default instruction set, these are not addressable outside of instruction microcode, as it would be meaningless to do so (they would always be the same value).
+* **Special purpose address registers:** The OZ-3 also has several dedicated special purpose registers. These refer to addresses in each memory data bank and may be offset with a scalar value when referencing memory. Unlike the general purpose registers, they also have meaning tied to dedicated opcodes, and are manipulated directly by the OZ-3 as part of general operation.
+  * *Base address register:* Each memory bank has a dedicated 16-bit register which is treated as the base (zero) address for each memory bank: `BC`, `BS`, `BD`. and `BE` are the base address for the `CODE`, `STACK`, `DATA`, and `EXTRA` memory banks respectively. All memory accesses are implicitly relative to these register values. 
+  * *Instruction Pointer:* The `IP` register indicates where the next instruction is located that the OZ-3 core will execute in the `CODE` memory bank (relative to the `BC` register). The `IP` register wraps around if execution passes the top of memory.
+  * *Stack Pointer:* The `SP` register indicates where the top of the stack is in the `STACK` memory bank (relative to the `BS` register). Like the Z80, the top of the stack points to the address of the last pushed value (not the one after it). The stack pointer register starts at zero and wraps around.
+  * *Frame Pointer:* The `FP` register is a secondary pointer into the `STACK` memory bank (relative to the `BS` register). It is commonly used to specify the base address of the stack "frame" for a function being run (the previous function's `SP` value).
+* **Memory Bank:** The `MB` register is a 16-bit register which indicates the banks being used by the core. OZ-3 code can configure the memory banks with the `RST` instruction in the default instruction set. There are four bank assignments, each represented by 4 bits. Bank assignments can all refer to the same physical memory bank.
+  * *`CODE`:* This specifies the bank the `IP` register references, and where instructions and their immediate operands are fetched from.
+  * *`STACK`:* This specifies the bank the `SP` and `FP` registers reference, and where stack data is stored and retrieved. In the default instruction set, general purpose registers `R6` to `R7` also refer to addresses in this bank.
+  * *`DATA`:* This specifies the primary data bank for all direct and indirect addressing of main memory (data that isn't the stack). In the default instruction set, the general purpose registers `R0` to `R3` refer to addresses in this bank. In many cases, the `DATA` bank and the `STACK` bank may map to the same physical memory.
+  * *`EXTRA`:* This specifies the secondary data bank for general purpose use. In the default instruction set, the general purpose registers `R4` to `R5` refer to addresses in this bank. This may be used to access additional memory, or to provide additional register addressing into same bank as is mapped to `STACK` or `DATA`.
+* **Status/Control register:** The `ST` register is a 16-bit register that contains all status flags for the core. It cannot be accessed directly at all, except internally by instructions via microcode, but individual flags can be set, cleared, or tested. See Flags for details.
 * **Interrupts:**
   * *Interrupt trigger:* The IT register is a 32-bit register that contains a bit indicating whether an interrupt was raised for that index. It is set by the triggering code (usually an external device or coprocessor), and then it is cleared when the core handles the interrupt (whether it is mapped to a handler or not).
-  * *Interrupt vector:* Each core has its own vector of 32 16-bit addresses which specify where the interrupt handler is located. If the address is zero, then no handler will be called (it doesn't not call address zero). Otherwise the address is called within the specified `code` bank when the interrupt fires. The current `PC` and `ST` registers are pushed onto the stack (pointed to by `SP`), so they can be restored later (by the `IRET` instruction in the default instruction set, which uses the `IRT` microcode). The `ST` flag is also cleared (so interrupts are disabled, while the handler runs).
+  * *Interrupt vector:* Each core has its own vector of 32 16-bit addresses which specify where the interrupt handler is located. If the address is zero, then no handler will be called (it doesn't not call address zero). Otherwise the address is called within the specified `code` bank when the interrupt fires. The current `IP` and `ST` registers are pushed onto the stack (pointed to by `SP`), so they can be restored later (by the `IRET` instruction in the default instruction set, which uses the `IRT` microcode). The `ST` flag is also cleared (so interrupts are disabled, while the handler runs).
 
 All 16-bit registers also have a well defined association with a memory bank. This is used by the default instruction set for operations support memory addressing by register (with or without an offset).
 
@@ -73,14 +73,14 @@ All 16-bit registers also have a well defined association with a memory bank. Th
 |   `R5`   |         `EXTRA`         |
 |   `R6`   |         `STACK`         |
 |   `R7`   |         `STACK`         |
-|   `C0`   |         `CODE`          |
-|   `C1`   |         `CODE`          |
-|   `C2`   |         `CODE`          |
-|   `PC`   |         `CODE`          |
+|   `BC`   |         `CODE`          |
+|   `BS`   |         `STACK`         |
+|   `BD`   |         `DATA`          |
+|   `BE`   |         `EXTRA`         |
+|   `IP`   |         `CODE`          |
 |   `SP`   |         `STACK`         |
-|   `DP`   |         `DATA`          |
-|   `ST`   |         `CODE`          |
-|   `BM`   |         `CODE`          |
+|   `FP`   |         `STACK`         |
+|   `MB`   |         `CODE`          |
 
 
 ### Flags
@@ -123,8 +123,8 @@ As a simple example, a core may execute the `MOV R1 (1234)` instruction from the
 | **Microcode** | **Cycles** | **Description**
 | ------------- | ---------- | ---------------
 | *cpu fetch*   |     ---    | Lock *CODE* memory bank.
-| *cpu fetch*   |      1     | Set *CODE* address bus to `PC`.
-| *cpu fetch*   |      1     | Read opcode from *CODE* data bus, and decode it. `a` is set to `R1`. This also advances `PC` by 2.
+| *cpu fetch*   |      1     | Set *CODE* address bus to `IP`.
+| *cpu fetch*   |      1     | Read opcode from *CODE* data bus, and decode it. `a` is set to `R1`. This also advances `IP` by 2.
 | `LD(C1)`      |      1     | Read 16-bit word containing `1234` from the *CODE* data bus into register `C1`.
 | `UL`          |     ---    | Unlock *CODE* memory bank.
 | `LK(DATA)`    |     ---    | Lock *DATA* memory bank.
@@ -156,12 +156,12 @@ Coprocessors, cores, and external devices can all trigger interrupts, and so can
      * If any bit in `IT` is set, restart interrupt handler mapping (#3)
    * Continues to interrupt handling (#4)
 4. *Interrupt handling:* (3 cycles)
-   * The current `PC` and `ST` registers are pushed onto the stack
+   * The current `IP` and `ST` registers are pushed onto the stack
    * Status flag I is cleared. This disables interrupts. The Z, S, C, and O status flags are also cleared.
    * Using the OZ-3 default instruction set, the code can then optionally call `EI` and `DI` to enable and disable interrupts for the duration of this interrupt handler.
-4. *Interrupt handling end:* An instruction (like `IRET` from the default instruction set) calls the `IRT` microcode (min 6 cycles)
+5. *Interrupt handling end:* An instruction (like `IRET` from the default instruction set) calls the `IRT` microcode (min 6 cycles)
   * The `IRET` (or equivalent) instruction is fetched, and `IRT` microcode is executed.
-  * The `PC` and `ST` registers are popped from the stack.
+  * The `IP` and `ST` registers are popped from the stack.
   * This will restore interrupt handling to what it was before the interrupt began.
 
 ## Coprocessors
