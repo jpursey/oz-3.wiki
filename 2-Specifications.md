@@ -166,7 +166,7 @@ Coprocessors, cores, and external devices can all trigger interrupts, and so can
 
 ## Coprocessors
 
-The OZ-3 core supports additional low-level functionality through coprocessors. Coprocessors run independently to the general purpose cores and but provide additional functionality through dedicated reserved opcodes. Each coprocessor has its own separate opcodes which are fetched and decoded by an OZ-3 core, and then passed with their arguments to the coprocessor for execution. Coprocessors may have direct access to shared resources (memory, ports, interrupts). Some standard OZ-3 defined coprocessors are defined here. However, specific virtual computer implementations may also define their own coprocessors, with their own behavior and opcodes.
+The OZ-3 core supports additional low-level functionality through coprocessors. Coprocessors run independently to the general purpose cores and provide additional functionality through dedicated reserved opcodes. Each coprocessor has its own separate opcodes which are fetched and decoded by an OZ-3 core, and then passed with their arguments to the coprocessor for execution. Coprocessors may have direct access to shared resources (memory, ports, interrupts). Some standard OZ-3 defined coprocessors are defined here. However, specific virtual computer implementations may also define their own coprocessors, with their own behavior and opcodes.
 
 ### DMA processor
 
