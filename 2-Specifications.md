@@ -160,9 +160,9 @@ Coprocessors, cores, and external devices can all trigger interrupts, and so can
    * Status flag I is cleared. This disables interrupts. The Z, S, C, and O status flags are also cleared.
    * Using the OZ-3 default instruction set, the code can then optionally call `EI` and `DI` to enable and disable interrupts for the duration of this interrupt handler.
 5. *Interrupt handling end:* An instruction (like `IRET` from the default instruction set) calls the `IRT` microcode (min 6 cycles)
-  * The `IRET` (or equivalent) instruction is fetched, and `IRT` microcode is executed.
-  * The `IP` and `ST` registers are popped from the stack.
-  * This will restore interrupt handling to what it was before the interrupt began.
+   * The `IRET` (or equivalent) instruction is fetched, and `IRT` microcode is executed.
+   * The `IP` and `ST` registers are popped from the stack.
+   * This will restore interrupt handling to what it was before the interrupt began.
 
 ## Coprocessors
 
