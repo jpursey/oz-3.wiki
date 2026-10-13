@@ -106,6 +106,10 @@ The OZ-3 core does not have a fixed instruction set. Instead, each OZ-3 core can
 
 Instruction sets may be defined explicitly in host application code, or externally via an [instruction set source](2.3-instruction-set-source) file. Each instruction set can have up to 256 instructions (one for each value of the code word's high byte), and each instruction can divide its low byte into variants with their own microcode, for up to 65536 distinct code words (lots!). A code word that isn't an instruction in the core's instruction set, or one added by a [coprocessor](#coprocessors), runs as a `NOP`: it takes the 3 cycles to fetch and decode the code word, and does nothing else. The OZ-3 assembler supports all defined syntax for the instruction set and can generate machine code that an OZ-3 core using the same instruction set will be able to run.
 
+## Program Files
+
+Programs are loaded into memory from [program files](2.4-program-files), the OZ-3's executable format. A program file is made of words rather than bytes, so OZ-3 code can load programs as easily as a host application can.
+
 ## Synchronization
 
 The OZ-3 has several cores, coprocessors, and devices all with access to shared resources like memory, ports, CPU cores, and coprocessors. This means there are lots of race conditions and possible synchronization issues, which is not *fun*. To address this, the OZ-3 provides very strong synchronization guarantees at the microcode level (for CPU cores), and host API level (for application code, devices, and coprocessors).
