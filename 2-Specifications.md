@@ -157,7 +157,7 @@ Coprocessors, cores, and external devices can all trigger interrupts, and so can
 3. *Interrupt handler mapping:* (0 cycles)
    * The lowest set bit in the `IT` register is found, and that bit is cleared.
    * If the handler for that interrupt is not set:
-     * If no other bit in `IT` is set, then control flow continues normally.
+     * If no other bit in `IT` is set, then control flow continues normally: a running core starts its next instruction, a waiting core keeps waiting, and an idle core stays idle.
      * If any bit in `IT` is set, restart interrupt handler mapping (#3)
    * Continues to interrupt handling (#4)
 4. *Interrupt handling:* (3 cycles)
