@@ -149,7 +149,8 @@ Coprocessors, cores, and external devices can all trigger interrupts, and so can
 
 1. *Interrupt trigger:* Any time (0 cycles)
    * Sets the associated bit for the interrupt in the `IT` register (interrupt vector trigger)
-   * Duplicate triggers (before handling) of the same interrupt are ignored (coprocessors and devices are notified whether this happens when they raise the interrupt)
+   * Duplicate triggers (before handling) of the same interrupt are ignored. This is per core: a trigger is a duplicate on a core where the interrupt is already pending (its `IT` bit is still set), whether or not interrupts are enabled there.
+   * Coprocessors and devices trigger an interrupt on every core their line is connected to, and are told which of those cores it was newly triggered on. So a trigger is a duplicate for them only if the interrupt was already pending on all of those cores.
 2. *Interrupt detection:* After each instruction completes (0 cycles)
    * If the interrupt enable flag `I` is not set then control flow continues (interrupts are disabled).
    * If no bits in the `IT` register are set, then control flow continues (there are no interrupts).
