@@ -39,7 +39,7 @@ The format is like JSON, without the braces around the whole file: keys needn't 
 
 `banks` is a list of the Ozzy's banks, from bank 0. Each is a map with one key, `ram`: its RAM pages, as a mask with bit `n` for page `n`, as the read and write masks state pages (see [Specifications](2-specifications#overview)). In hexadecimal, each digit is four pages. A bank with no `ram` has none. The default is one bank, `{ ram: 0x7FFE }`.
 
-Page 0 of bank 0 is always the boot ROM, so bank 0's mask can't have bit 0.
+Page 0 of bank 0 is always the boot ROM, so bank 0's mask can't have bit 0. An Ozzy must have some RAM, in any bank, as the boot ROM needs a page of it for its stack.
 
 #### Devices
 
@@ -92,14 +92,15 @@ A device's settings that don't fit together (such as a screen of more than 4080 
 
 Each page of a bank is RAM, the boot ROM, a device's, or empty. An empty page has no memory: it reads 0, and writes to it are ignored.
 
-| Bank 0 pages | What                                         |
-| ------------ | -------------------------------------------- |
-| 0            | The boot ROM, with the machine table at F00h |
-| 1 to 14      | RAM, by default                              |
-| 15           | The screen, by default                       |
+| Bank 0 pages | What                                                                     |
+| ------------ | ------------------------------------------------------------------------ |
+| 0            | The boot ROM, with the machine table at F00h                             |
+| 1            | RAM, by default, with the boot ROM's stack at its top (see [The boot ROM's stack](#the-boot-roms-stack)) |
+| 2 to 14      | RAM, by default                                                          |
+| 15           | The screen, by default                                                   |
 
 * **The boot ROM** is page 0 of bank 0, in every Ozzy. Cores can read it, but not write it.
-* **RAM** is the pages the config's `ram` masks give, and no others. It is all 0 at power on.
+* **RAM** is the pages the config's `ram` masks give, and no others. It is all 0 at power on. The boot ROM's stack is in its first page (see [The boot ROM's stack](#the-boot-roms-stack)).
 * **A device's pages** are its own, as the screen's page is (see [Ozzy Devices](3.1-ozzy-devices#screen)). They are never RAM or the boot ROM, so the machine table says plainly what each page is.
 
 ### The machine table
@@ -156,3 +157,31 @@ For example, the default Ozzy's table is:
 | F28h-F2Fh  | 1, FFFFh, 6, 0001h, 0, 0Fh, 50h, 18h | The screen: interrupt 6 on core 0, page 15 of bank 0, 80 by 24  |
 | F30h-F37h  | 2, 1, 1, 0001h, FFFFh, FFFFh, 0, 0   | The keyboard: port 1, and interrupt 1 on core 0                 |
 | F38h-FFFh  | 0                                    | No more devices, and the reserved words                         |
+
+### The boot ROM
+
+At power on, core 0 runs the boot ROM from its start, and the other cores are idle. The boot ROM reads the machine table to find the screen and the teletype, and then:
+
+* **With a screen**, it clears the screen, filling every cell with a space, and prints the banner at the top. Then it leaves a blank line, and shows the cursor, a slow blinking underline, at the start of the line after it.
+* **Without one, with a teletype**, it prints the banner to the teletype, followed by a carriage return and a line feed, twice.
+* **With neither**, it has nowhere to print.
+
+Then it halts, with interrupts disabled.
+
+The banner names the machine: `OZZY`, the boot ROM's version, and the clock rate, cores, and RAM from the machine table. The clock rate is in the largest of Hz, kHz, and MHz that it is a whole number of (`4770 kHz`, or `32768 Hz`), and the RAM in K, as old machines wrote it: on an Ozzy, K is 1024 words (1 Kiw), so a page is 4K:
+
+```
+OZZY 0.1  1 MHz  1 core  56K RAM
+```
+
+On a screen too narrow for it, the banner wraps onto the next row at the right edge, and a new line on the bottom row scrolls the screen up a row, clearing the new bottom row (see [Scrolling and clearing](3.1-ozzy-devices#scrolling-and-clearing)). So a small screen shows what fits.
+
+#### The boot ROM's stack
+
+The boot ROM's stack is the first page of RAM in the lowest bank that has any: page 1 of bank 0 by default, or else the lowest RAM page of bank 0, or of the first bank after it with RAM. So every Ozzy must have some RAM.
+
+* Core 0's `STACK` bank is that bank, and `BS` is the end of the page (2000h for page 1), so the stack grows down from the page's last word (1FFFh by default).
+* The boot ROM's variables are the first 6 words it pushes, at the top of the page (1FFAh to 1FFFh by default), and its stack is below them. It uses far less than the page.
+* The rest of RAM, and the rest of that page, the boot ROM leaves alone, and it uses the page for as long as it runs.
+
+The boot ROM's source is `oz3/ozzy/boot_rom.oza`, written for the [default instruction set](2.2-default-instruction-set), which `oz3asm` assembles for a listing (see [Program Source](2.5-program-source#oz3asm)).
