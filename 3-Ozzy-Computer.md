@@ -1,6 +1,6 @@
 ## Ozzy Computer
 
-The **Ozzy** is a computer built on the OZ-3: a processor with its cores, memory banks, and ports, and a console of a [screen, a keyboard, and a teletype](3.1-ozzy-devices). It is the hardware, as the Osborne 1 was. The operating system it runs will have a name of its own, as the Osborne ran CP/M.
+The **Ozzy** is a computer built on the OZ-3: a processor with its cores, memory banks, and ports, and a console of a [screen, a keyboard, and a teletype](3.1-ozzy-devices).
 
 Ozzys aren't all alike. A config file says how fast an Ozzy is, how many cores and how much memory it has, and which devices it has. Programs find out what they are running on from the **machine table**, which the Ozzy puts in memory at power on. How each device is wired (its port, interrupt, and memory) is the same in every Ozzy, so programs can rely on it.
 
@@ -64,7 +64,7 @@ So with a screen, page 15 of bank 0 must not be RAM.
 | `refresh_hz`    | 30          | Refreshes a second                                                                         |
 | `slow_blink_hz` | 1           | The slow blink, at least 1 and at most half of `refresh_hz`                                |
 | `fast_blink_hz` | 4           | The fast blink, at least 1 and at most half of `refresh_hz`                                |
-| `characters`    | Ozzy's font | The character set at power on: 2560 words, laid out as the character set window has them  |
+| `characters`    | Ozzy's font | The character set at power on: 2560 words, laid out as the character set window has them   |
 
 The keyboard has no settings.
 
@@ -132,15 +132,15 @@ Bank `n`'s entry is at `F08h + 2n`, with bit `p` for page `p`. A bank the Ozzy d
 
 Device entry `n` is at `F28h + 8n`. The Ozzy's devices come first, in a fixed order: the screen, the keyboard, then the teletype, for those it has. The entries after them are all 0.
 
-| Word | Device entry                                                      |
-| ---- | ----------------------------------------------------------------- |
+| Word | Device entry                                                       |
+| ---- | ------------------------------------------------------------------ |
 | 0    | Type: 1 for the screen, 2 the keyboard, 3 the teletype, 0 for none |
-| 1    | Port, or FFFFh for none                                           |
-| 2    | Interrupt, or FFFFh for none                                      |
-| 3    | Interrupt cores, with bit `n` for core `n`, or 0 for no interrupt |
-| 4    | Bank of the device's pages, or FFFFh for none                     |
-| 5    | First page, or FFFFh for none                                     |
-| 6, 7 | The type's own: the screen's columns and rows, and otherwise 0    |
+| 1    | Port, or FFFFh for none                                            |
+| 2    | Interrupt, or FFFFh for none                                       |
+| 3    | Interrupt cores, with bit `n` for core `n`, or 0 for no interrupt  |
+| 4    | Bank of the device's pages, or FFFFh for none                      |
+| 5    | First page, or FFFFh for none                                      |
+| 6, 7 | The type's own: the screen's columns and rows, and otherwise 0     |
 
 * A device's port, interrupt, and pages are always the same (see [Devices](#devices)), but the table gives them anyway, so it describes the hardware whole.
 * The interrupt cores are only cores the Ozzy has, so the screen's, every core, is 0001h on an Ozzy with one core.
