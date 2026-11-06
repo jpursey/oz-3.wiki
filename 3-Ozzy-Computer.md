@@ -166,7 +166,7 @@ At power on, core 0 runs the boot ROM from its start, and the other cores are id
 * **Without one, with a teletype**, it prints the banner to the teletype, followed by a carriage return and a line feed, twice.
 * **With neither**, it has nowhere to print.
 
-Then it halts, with interrupts disabled.
+Then it enables interrupts and halts. A halted core still handles interrupts, so from then on the boot ROM runs only to echo keys (see [Echoing keys](#echoing-keys)).
 
 The banner names the machine: `OZZY`, the boot ROM's version, and the clock rate, cores, and RAM from the machine table. The clock rate is in the largest of Hz, kHz, and MHz that it is a whole number of (`4770 kHz`, or `32768 Hz`), and the RAM in K, as old machines wrote it: on an Ozzy, K is 1024 words (1 Kiw), so a page is 4K:
 
@@ -175,6 +175,21 @@ OZZY 0.1  1 MHz  1 core  56K RAM
 ```
 
 On a screen too narrow for it, the banner wraps onto the next row at the right edge, and a new line on the bottom row scrolls the screen up a row, clearing the new bottom row (see [Scrolling and clearing](3.1-ozzy-devices#scrolling-and-clearing)). So a small screen shows what fits.
+
+#### Echoing keys
+
+With a keyboard, the boot ROM is the keyboard's interrupt handler, for interrupt 1 on core 0. Each time, it reads one key from port 1 (see [Keyboard](3.1-ozzy-devices#keyboard)) and echoes it where the banner went, and the cursor follows:
+
+* **A character**, 20h to 7Eh, prints at the cursor, which moves right. After a full row, the cursor stays on the row's last column, and the next character goes at the start of the next row.
+* **Enter** starts a new line.
+* **Backspace** erases the character before the cursor, which moves back onto it. It does nothing at the start of a row, so it never goes back to the row above.
+* **Other keys** are ignored.
+
+Only the key counts, not the modifier keys held with it: `Shift` with `A` is `A`, and `Ctrl` with `H` is Backspace (08h).
+
+On the teletype, Enter is a carriage return and a line feed, and Backspace is a backspace, a space, and a backspace, even at the start of a line, as the boot ROM doesn't know where the teletype is on its line.
+
+Keys pressed while the boot ROM prints the banner wait in the keyboard, and echo once it is done. The boot ROM sets no handler for any other interrupt, so a core 0 interrupt from another device, such as the screen's refresh, is dropped.
 
 #### The boot ROM's stack
 
