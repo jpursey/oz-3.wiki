@@ -2,7 +2,7 @@
 
 The **Ozzy** is a computer built on the OZ-3: a processor with its cores, memory banks, and ports, and a console of a [screen, a keyboard, and a teletype](3.1-ozzy-devices). It is the hardware, as the Osborne 1 was. The operating system it runs will have a name of its own, as the Osborne ran CP/M.
 
-Ozzys aren't all alike. A config file says how fast an Ozzy is, how many cores and how much memory it has, and which devices it has and how they are wired. Programs find out what they are running on from the **machine table**, which the Ozzy puts in memory at power on.
+Ozzys aren't all alike. A config file says how fast an Ozzy is, how many cores and how much memory it has, and which devices it has. Programs find out what they are running on from the **machine table**, which the Ozzy puts in memory at power on. How each device is wired (its port, interrupt, and memory) is the same in every Ozzy, so programs can rely on it.
 
 Values are written as the default instruction set writes them, with `h` for hexadecimal, apart from the config file, which writes them as its own format does.
 
@@ -20,8 +20,8 @@ banks: [
   { ram: 0xFFFF }   // Bank 1: every page
 ],
 devices: [
-  { type: "screen", bank: 0, page: 15, interrupt: 6, columns: 80, rows: 24 },
-  { type: "keyboard", port: 1, interrupt: 1, interrupt_cores: 0 }
+  { type: "screen", columns: 80, rows: 24 },
+  { type: "keyboard" }
 ]
 ```
 
@@ -43,36 +43,35 @@ Page 0 of bank 0 is always the boot ROM, so bank 0's mask can't have bit 0. An O
 
 #### Devices
 
-`devices` is a list of the Ozzy's devices, each a map with a `type` of `"screen"`, `"keyboard"`, or `"teletype"`, and the settings below. A setting left out takes the Ozzy's default for that type, so `{ type: "keyboard" }` is a keyboard on port 1. Without `devices`, the Ozzy has a screen and a keyboard, each with its defaults, and `devices: []` is an Ozzy with none.
+`devices` is a list of the Ozzy's devices, each a map with a `type` of `"screen"`, `"keyboard"`, or `"teletype"`, and the settings below. A setting left out takes its default, so `{ type: "screen" }` is an 80 by 24 screen. Without `devices`, the Ozzy has a screen and a keyboard, each with its defaults, and `devices: []` is an Ozzy with none.
 
 An Ozzy has at most one of each device, as its console shows one screen and one teletype, and is typed on with one keyboard.
 
-| Screen key        | Default     | What                                                                                       |
-| ----------------- | ----------- | ------------------------------------------------------------------------------------------ |
-| `bank`            | 0           | The bank the screen's page is in                                                           |
-| `page`            | 15          | The screen's page, which must not be RAM or the boot ROM                                   |
-| `interrupt`       | 6           | The interrupt raised at each refresh: 0 to 31                                              |
-| `interrupt_cores` | `"all"`     | The cores the interrupt line is connected to                                               |
-| `columns`         | 80          | 1 to 132                                                                                   |
-| `rows`            | 24          | 1 to 64, with at most 4080 cells                                                           |
-| `refresh_hz`      | 30          | Refreshes a second                                                                         |
-| `slow_blink_hz`   | 1           | The slow blink, at least 1 and at most half of `refresh_hz`                                |
-| `fast_blink_hz`   | 4           | The fast blink, at least 1 and at most half of `refresh_hz`                                |
-| `characters`      | Ozzy's font | The character set at power on: 2560 words, laid out as the character set window has them  |
+Each device is wired the same way in every Ozzy, so a config file doesn't say how:
 
-| Keyboard key      | Default | What                                                        |
-| ----------------- | ------- | ----------------------------------------------------------- |
-| `port`            | 1       | The keyboard's port                                         |
-| `interrupt`       | 1       | The interrupt raised when a key is put in the port: 0 to 31 |
-| `interrupt_cores` | `0`     | The cores the interrupt line is connected to                |
+| Device   | Port | Interrupt         | Memory            |
+| -------- | ---- | ----------------- | ----------------- |
+| Screen   | none | 6, on every core  | Page 15 of bank 0 |
+| Keyboard | 1    | 1, on core 0      | none              |
+| Teletype | 2    | none              | none              |
+
+So with a screen, page 15 of bank 0 must not be RAM.
+
+| Screen key      | Default     | What                                                                                       |
+| --------------- | ----------- | ------------------------------------------------------------------------------------------ |
+| `columns`       | 80          | 1 to 132                                                                                   |
+| `rows`          | 24          | 1 to 64, with at most 4080 cells                                                           |
+| `refresh_hz`    | 30          | Refreshes a second                                                                         |
+| `slow_blink_hz` | 1           | The slow blink, at least 1 and at most half of `refresh_hz`                                |
+| `fast_blink_hz` | 4           | The fast blink, at least 1 and at most half of `refresh_hz`                                |
+| `characters`    | Ozzy's font | The character set at power on: 2560 words, laid out as the character set window has them  |
+
+The keyboard has no settings.
 
 | Teletype key  | Default | What                                                                    |
 | ------------- | ------- | ----------------------------------------------------------------------- |
-| `port`        | 2       | The teletype's port                                                     |
 | `baud`        | 0       | Bits a second, 10 to a character, or 0 to print as fast as cores write  |
 | `buffer_size` | 4096    | The characters the teletype holds until the host takes them: at least 4 |
-
-`interrupt_cores` is the cores an interrupt line is connected to: one core (`0`), a list of them (`[0, 2]`), or `"all"`, which is every core the Ozzy has. A core the Ozzy doesn't have is an error.
 
 See [Ozzy Devices](3.1-ozzy-devices) for what each device does with these.
 
@@ -81,12 +80,12 @@ See [Ozzy Devices](3.1-ozzy-devices) for what each device does with these.
 A config file with an error doesn't make an Ozzy. An unknown key, a value of the wrong type, and a value out of range are all errors, so a typo never goes unnoticed. Each error names the setting it is about, by its keys and list indexes:
 
 ```
-devices[1].interrupt_cores: the Ozzy has no core 2
+devices[1].port: unknown key
 banks[0]: RAM can't be on the boot ROM's page
-screen: page 3 of bank 0 is RAM
+screen: page 15 of bank 0 is RAM
 ```
 
-A device's settings that don't fit together (such as a screen of more than 4080 cells), and a port or interrupt the Ozzy doesn't have, are errors naming the device: `Screen`, `Keyboard`, or `Teletype`.
+A device's settings that don't fit together (such as a screen of more than 4080 cells) are errors naming the device: `Screen` or `Teletype`.
 
 ### Memory
 
@@ -97,11 +96,11 @@ Each page of a bank is RAM, the boot ROM, a device's, or empty. An empty page ha
 | 0            | The boot ROM, with the machine table at F00h                             |
 | 1            | RAM, by default, with the boot ROM's stack at its top (see [The boot ROM's stack](#the-boot-roms-stack)) |
 | 2 to 14      | RAM, by default                                                          |
-| 15           | The screen, by default                                                   |
+| 15           | The screen, if the Ozzy has one                                          |
 
 * **The boot ROM** is page 0 of bank 0, in every Ozzy. Cores can read it, but not write it.
 * **RAM** is the pages the config's `ram` masks give, and no others. It is all 0 at power on. The boot ROM's stack is in its first page (see [The boot ROM's stack](#the-boot-roms-stack)).
-* **A device's pages** are its own, as the screen's page is (see [Ozzy Devices](3.1-ozzy-devices#screen)). They are never RAM or the boot ROM, so the machine table says plainly what each page is.
+* **A device's pages** are its own, as the screen's page is (see [Ozzy Devices](3.1-ozzy-devices#screen)). They are never RAM or the boot ROM, so the machine table says plainly what each page is. Without a screen, page 15 of bank 0 may be RAM.
 
 ### The machine table
 
@@ -143,7 +142,8 @@ Device entry `n` is at `F28h + 8n`. The Ozzy's devices come first, in a fixed or
 | 5    | First page, or FFFFh for none                                     |
 | 6, 7 | The type's own: the screen's columns and rows, and otherwise 0    |
 
-* The interrupt cores are only cores the Ozzy has, so `"all"` on an Ozzy with one core is 0001h.
+* A device's port, interrupt, and pages are always the same (see [Devices](#devices)), but the table gives them anyway, so it describes the hardware whole.
+* The interrupt cores are only cores the Ozzy has, so the screen's, every core, is 0001h on an Ozzy with one core.
 * A program finds a device by its type, not its place in the table, as an Ozzy may not have every device. It reads the entries from F28h until the header's count of devices, or until an entry of type 0. Devices to come (a timer, a disk drive) will have types of their own.
 * A program checks the version, which changes only if the table's layout does.
 
