@@ -200,3 +200,18 @@ The boot ROM's stack is the first page of RAM in the lowest bank that has any: p
 * The rest of RAM, and the rest of that page, the boot ROM leaves alone, and it uses the page for as long as it runs.
 
 The boot ROM's source is `oz3/ozzy/boot_rom.oza`, written for the [default instruction set](2.2-default-instruction-set), which `oz3asm` assembles for a listing (see [Program Source](2.5-program-source#oz3asm)).
+
+### Running Ozzy
+
+`ozzy` runs an Ozzy in the console, from its config file, or the default Ozzy without one:
+
+```
+ozzy [--max-speed] [config file]
+```
+
+It runs at the Ozzy's clock rate, or with `--max-speed`, as fast as the host can. If the host falls behind, the Ozzy slows down rather than racing to catch up. A config file with an error prints it and doesn't run.
+
+* **The screen** is drawn as text, in place of what the console showed, which is back once `ozzy` quits. Each character is drawn as the Unicode character closest to its glyph, with the inverse, half intensity, blink, and top and bottom line attributes, and the cursor in its place, shape, and blinking. Text can't show the left and right lines, redefined glyphs, the alternate character set, or compact rows, so those are left out. The console needs to be at least as large as the screen, and a font with Unicode's sextants (such as Cascadia Mono) draws them.
+* **The teletype**, in an Ozzy without a screen, prints in the console as it comes, and its lines stay once `ozzy` quits. Control characters other than bell, backspace, tab, line feed, and carriage return are dropped. In an Ozzy with a screen, the teletype's output isn't shown.
+* **The keyboard** takes the console's keys, with the key codes [Ozzy Devices](3.1-ozzy-devices#keyboard) lists. Every key goes to the Ozzy, Ctrl+C too, but for the keys that quit.
+* **Quitting** is Ctrl+Alt+Q, Ctrl+Break, or closing the console's window. AltGr is Ctrl+Alt, so where AltGr with Q types a character (such as @), it types it rather than quitting.
