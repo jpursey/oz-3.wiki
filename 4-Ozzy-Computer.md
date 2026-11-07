@@ -47,11 +47,13 @@ An Ozzy has at most one of each device, as its console shows one screen and one 
 
 Each device is wired the same way in every Ozzy, so a config file doesn't say how:
 
-| Device   | Port | Interrupt         | Memory            |
-| -------- | ---- | ----------------- | ----------------- |
-| Screen   | none | 6, on every core  | Page 15 of bank 0 |
-| Keyboard | 1    | 1, on core 0      | none              |
-| Teletype | 2    | none              | none              |
+| Device   | Port | Interrupt               | Memory            |
+| -------- | ---- | ----------------------- | ----------------- |
+| Screen   | none | 6, on every core        | Page 15 of bank 0 |
+| Keyboard | 1    | 1, shared by every core | none              |
+| Teletype | 2    | none                    | none              |
+
+The keyboard's interrupt is shared, so each key is handled by only one core (see [Interrupts](2-specifications#interrupts)). The screen's refresh is news for every core, so it is not shared, and every core with a handler for it is told.
 
 So with a screen, page 15 of bank 0 must not be RAM.
 
@@ -114,18 +116,18 @@ Bank `n`'s entry is at `F08h + 2n`, with bit `p` for page `p`. A bank the Ozzy d
 
 Device entry `n` is at `F28h + 8n`. The Ozzy's devices come first, in a fixed order: the screen, the keyboard, then the teletype, for those it has. The entries after them are all 0.
 
-| Word | Device entry                                                       |
-| ---- | ------------------------------------------------------------------ |
-| 0    | Type: 1 for the screen, 2 the keyboard, 3 the teletype, 0 for none |
-| 1    | Port, or FFFFh for none                                            |
-| 2    | Interrupt, or FFFFh for none                                       |
-| 3    | Interrupt cores, with bit `n` for core `n`, or 0 for no interrupt  |
-| 4    | Bank of the device's pages, or FFFFh for none                      |
-| 5    | First page, or FFFFh for none                                      |
-| 6, 7 | The type's own: the screen's columns and rows, and otherwise 0     |
+| Word | Device entry                                                                                   |
+| ---- | ---------------------------------------------------------------------------------------------- |
+| 0    | Type: 1 for the screen, 2 the keyboard, 3 the teletype, 0 for none                             |
+| 1    | Port, or FFFFh for none                                                                        |
+| 2    | Interrupt, or FFFFh for none                                                                   |
+| 3    | Interrupt cores, with bit `n` for core `n`, and bit 15 if it is shared, or 0 for no interrupt  |
+| 4    | Bank of the device's pages, or FFFFh for none                                                  |
+| 5    | First page, or FFFFh for none                                                                  |
+| 6, 7 | The type's own: the screen's columns and rows, and otherwise 0                                 |
 
 * A device's port, interrupt, and pages are always the same (see [Devices](#devices)), but the table gives them anyway, so it describes the hardware whole.
-* The interrupt cores are only cores the Ozzy has, so the screen's, every core, is 0001h on an Ozzy with one core.
+* The interrupt cores are only cores the Ozzy has, so the screen's, every core, is 0001h on an Ozzy with one core, and the keyboard's, shared by every core, is 8001h.
 * A program finds a device by its type, not its place in the table, as an Ozzy may not have every device. It reads the entries from F28h until the header's count of devices, or until an entry of type 0. Devices to come (a timer, a disk drive) will have types of their own.
 * A program checks the version, which changes only if the table's layout does.
 
@@ -137,7 +139,7 @@ For example, the default Ozzy's table is:
 | F08h-F09h  | 0001h, 7FFEh                         | Bank 0: the boot ROM on page 0, and RAM on pages 1 to 14        |
 | F0Ah-F27h  | 0                                    | Banks 1 to 15, which it doesn't have                            |
 | F28h-F2Fh  | 1, FFFFh, 6, 0001h, 0, 0Fh, 50h, 18h | The screen: interrupt 6 on core 0, page 15 of bank 0, 80 by 24  |
-| F30h-F37h  | 2, 1, 1, 0001h, FFFFh, FFFFh, 0, 0   | The keyboard: port 1, and interrupt 1 on core 0                 |
+| F30h-F37h  | 2, 1, 1, 8001h, FFFFh, FFFFh, 0, 0   | The keyboard: port 1, and interrupt 1 shared on core 0          |
 | F38h-FFFh  | 0                                    | No more devices, and the reserved words                         |
 
 ### The boot ROM
@@ -160,7 +162,7 @@ On a screen too narrow for it, the banner wraps onto the next row at the right e
 
 #### Echoing keys
 
-With a keyboard, the boot ROM is the keyboard's interrupt handler, for interrupt 1 on core 0. Each time, it reads one key from port 1 (see [Keyboard](3.2-keyboard)) and echoes it where the banner went, and the cursor follows:
+With a keyboard, the boot ROM is the keyboard's interrupt handler, for interrupt 1 on core 0. The other cores have no handler for it, so each drops its own copy, and core 0 handles every key. Each time, it reads one key from port 1 (see [Keyboard](3.2-keyboard)) and echoes it where the banner went, and the cursor follows:
 
 * **A character**, 20h to 7Eh, prints at the cursor, which moves right. After a full row, the cursor stays on the row's last column, and the next character goes at the start of the next row.
 * **Enter** starts a new line.
