@@ -4,11 +4,11 @@ A **device** is hardware outside the OZ-3 itself, such as a screen or a keyboard
 
 The ready-made devices are general purpose. Any OZ-3 processor can have them, with whatever wiring and settings suit it. The [Ozzy Computer](4-ozzy-computer) is one machine built from them, with its own fixed wiring.
 
-| Device                   | Ports | Interrupts | Pages | What                                                 |
-| ------------------------ | ----- | ---------- | ----- | ---------------------------------------------------- |
-| [Teletype](3.1-teletype) | 1     | none       | none  | A port that writes text to the host                  |
-| [Keyboard](3.2-keyboard) | 1     | 1          | none  | A port of key events, with an interrupt for each one |
-| [Screen](3.3-screen)     | none  | 1          | 1     | A page of character cells and control words          |
+| Device                   | Ports        | Interrupts | Pages | What                                                                         |
+| ------------------------ | ------------ | ---------- | ----- | ---------------------------------------------------------------------------- |
+| [Teletype](3.1-teletype) | 1            | none       | none  | A port that writes text to the host                                          |
+| [Keyboard](3.2-keyboard) | 1, 10, or 11 | 1 or none  | none  | A port of typed keys with an interrupt for each, ports of key state, or both |
+| [Screen](3.3-screen)     | none         | 1          | 1     | A page of character cells and control words                                  |
 
 ### Wiring and settings
 
