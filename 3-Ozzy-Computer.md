@@ -174,7 +174,7 @@ The banner names the machine: `OZZY`, the boot ROM's version, and the clock rate
 OZZY 0.1  1 MHz  1 core  56K RAM
 ```
 
-On a screen too narrow for it, the banner wraps onto the next row at the right edge, and a new line on the bottom row scrolls the screen up a row, clearing the new bottom row (see [Scrolling and clearing](3.1-ozzy-devices#scrolling-and-clearing)). So a small screen shows what fits.
+On a screen too narrow for it, the banner wraps onto the next row at the right edge, and a new line on the bottom row scrolls the screen up a row, clearing the new bottom row (see [Scrolling and filling](3.1-ozzy-devices#scrolling-and-filling)). So a small screen shows what fits.
 
 #### Echoing keys
 
