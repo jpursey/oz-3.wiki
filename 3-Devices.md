@@ -14,7 +14,7 @@ The ready-made devices are general purpose. Any OZ-3 processor can have them, wi
 
 The host application makes each device with its **wiring** and its **settings**:
 
-* **The wiring** is what the device is connected to: its ports, its interrupt lines and the cores each is connected to, and the bank and page of its memory. It is the machine's choice, not the device's, so a device works the same wherever it is wired. Each device's page says what it needs.
+* **The wiring** is what the device is connected to: its ports, its interrupt lines, the cores each is connected to, and whether it raises a shared interrupt (which only one of those cores handles, see [Interrupts](2-specifications#interrupts)), and the bank and page of its memory. It is the machine's choice, not the device's, so a device works the same wherever it is wired. Each device's page says what it needs.
 * **The settings** are how the device behaves: a screen's size, or a teletype's baud rate. Each device's page lists them, with their defaults.
 
 A program learns how its machine's devices are wired from the machine itself, such as from the Ozzy's [machine table](4-ozzy-computer#the-machine-table).
