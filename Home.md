@@ -13,4 +13,5 @@ This site contains all documentation on the OZ-3 virtual CPU, associated tools, 
   * **[Teletype](3.1-teletype):** A port that writes text to the host.
   * **[Keyboard](3.2-keyboard):** A port of key events, with an interrupt for each one.
   * **[Screen](3.3-screen):** A page of character cells and control words, with a redefinable character set.
+  * **[Timer](3.4-timer):** A periodic interrupt, and a port that answers with the cycle count, the time since power on, and the host's date and time.
 * **[Ozzy Computer](4-ozzy-computer):** The Ozzy computer is a virtual machine you can run your OZ-3 programs in: its config file, its memory, the machine table that describes it to programs, and running it in the console with `ozzy`.

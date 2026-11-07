@@ -9,6 +9,7 @@ The ready-made devices are general purpose. Any OZ-3 processor can have them, wi
 | [Teletype](3.1-teletype) | 1            | none       | none  | A port that writes text to the host                                          |
 | [Keyboard](3.2-keyboard) | 1, 10, or 11 | 1 or none  | none  | A port of typed keys with an interrupt for each, ports of key state, or both |
 | [Screen](3.3-screen)     | none         | 1          | 1     | A page of character cells and control words                                  |
+| [Timer](3.4-timer)       | 2            | 1          | none  | A periodic interrupt, and a port of the cycle count, time, and date          |
 
 ### Wiring and settings
 
