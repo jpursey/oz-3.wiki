@@ -201,6 +201,8 @@ The boot ROM's source is `oz3/ozzy/boot_rom.oza`, written for the [default instr
 ozzy [--max-speed] [--stats] [config file]
 ```
 
+The repository's [configs](https://github.com/jpursey/oz-3/tree/main/configs) folder has configs to start from: `console.ozzy`, the default Ozzy written out, and `teletype.ozzy`, an Ozzy with a teletype in place of its screen.
+
 It runs at the Ozzy's clock rate, or with `--max-speed`, as fast as the host can. If the host falls behind, the Ozzy slows down rather than racing to catch up. A config file with an error prints it and doesn't run. With `--stats`, once it quits, it says how it ran: the frames it drew a second, the time each took on average, and the Ozzy's cycles a second.
 
 * **The screen** is drawn as text, in place of what the console showed, which is back once `ozzy` quits. Each character is drawn as the Unicode character closest to its glyph, with the inverse, half intensity, blink, and top and bottom line attributes, and the cursor in its place, shape, and blinking. Text can't show the left and right lines, redefined glyphs, the alternate character set, or compact rows, so those are left out. The console needs to be at least as large as the screen: while it is smaller, it says how large it needs to be in place of the screen. A font with Unicode's sextants (such as Cascadia Mono) draws them.
