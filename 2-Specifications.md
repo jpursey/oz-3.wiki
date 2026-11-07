@@ -101,6 +101,9 @@ Each OZ-3 core has several flags stored in the `ST` status and control register.
 |  4  |  I   | Interrupt | Status  | When set, interrupts are enabled                              |
 |  8  |  T   | Trap      | Control | When set, the core automatically halts after each instruction |
 |  9  |  W   | Wait      | Control | When set, the core has a WAIT instruction active              |
+| 10  |  N   | Notify    | Control | When set, the core's next WAIT ends at once                   |
+
+The `N` flag latches a wake that comes while the core is running. `CRUN` (the default instruction set's `WAKE`) on a running core that has no `WAIT` to end sets it, and the next `WAIT` clears it and ends at once. So a core that asks another for something and then `WAIT`s for the answer gets it, even if the answer comes before the `WAIT` starts. Resetting the core from the host clears it.
 
 ## Instruction Set
 
@@ -172,7 +175,7 @@ Coprocessors, cores, and external devices can all trigger interrupts, and so can
 5. *Interrupt handling end:* An instruction (like `IRT` from the default instruction set) calls the `IRT` microcode (min 6 cycles)
    * The `IRT` (or equivalent) instruction is fetched, and `IRT` microcode is executed.
    * The `ST` status flags (not the control flags) and the `IP` register are popped from the stack.
-   * This will restore interrupt handling to what it was before the interrupt began. If the interrupt occurred during a `WAIT`, the `WAIT` resumes.
+   * This will restore interrupt handling to what it was before the interrupt began. If the interrupt occurred during a `WAIT`, the `WAIT` resumes, unless it was ended while the interrupt was handled, in which case the `O` flag is set.
 
 ## Coprocessors
 
