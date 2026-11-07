@@ -23,7 +23,7 @@ devices: [
 ]
 ```
 
-The format is like JSON, without the braces around the whole file: keys needn't be quoted, strings may be in single or double quotes, `//` and `/* */` comments are allowed, and numbers may be hexadecimal (`0x7FFE`). As in JSON, entries are separated by commas, including the file's own, and there is no comma after the last one.
+The format is like JSON, without the braces around the whole file: keys needn't be quoted, strings may be in single or double quotes, `//` and `/* */` comments are allowed, and numbers may be hexadecimal (`0x7FFE`). Unlike JSON, commas between entries are optional, so a file can have one entry a line without them, and a comma after the last entry is allowed.
 
 | Key        | Default   | What                                                       |
 | ---------- | --------- | ---------------------------------------------------------- |
