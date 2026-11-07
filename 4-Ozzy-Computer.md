@@ -63,12 +63,18 @@ A device's other keys are its settings, with the names, defaults, and ranges its
 
 #### Errors
 
-A config file with an error doesn't make an Ozzy. An unknown key, a value of the wrong type, and a value out of range are all errors, so a typo never goes unnoticed. Each error names the setting it is about, by its keys and list indexes:
+A config file with an error doesn't make an Ozzy. An unknown key, a value of the wrong type, and a value out of range are all errors, so a typo never goes unnoticed. Each error names the file, the line and column of the value it is about, and its setting, by its keys and list indexes:
 
 ```
-devices[1].port: unknown key
-banks[0]: RAM can't be on the boot ROM's page
-screen: page 15 of bank 0 is RAM
+hello.ozzy(12:5): devices[1].port: unknown key
+hello.ozzy(2:8): cores: must be an int
+```
+
+The Ozzy's own rules are checked once the whole file is read, so their errors name the file and the setting, but not a line:
+
+```
+hello.ozzy: banks[0]: RAM can't be on the boot ROM's page
+hello.ozzy: screen: page 15 of bank 0 is RAM
 ```
 
 A device's settings that don't fit together (such as a screen of more than 4080 cells) are errors naming the device: `Screen` or `Teletype`.
