@@ -47,11 +47,13 @@ An Ozzy has at most one of each device, as its console shows one screen and one 
 
 Each device is wired the same way in every Ozzy, so a config file doesn't say how:
 
-| Device   | Port | Interrupt               | Memory            |
-| -------- | ---- | ----------------------- | ----------------- |
-| Screen   | none | 6, on every core        | Page 15 of bank 0 |
-| Keyboard | 1    | 1, shared by every core | none              |
-| Teletype | 2    | none                    | none              |
+| Device   | Ports                                   | Interrupt               | Memory            |
+| -------- | --------------------------------------- | ----------------------- | ----------------- |
+| Screen   | none                                    | 6, on every core        | Page 15 of bank 0 |
+| Keyboard | 1 for typed keys, and 6 to 15 key state | 1, shared by every core | none              |
+| Teletype | 2                                       | none                    | none              |
+
+The keyboard has both typed keys and key state (see [Keyboard](3.2-keyboard)), and its interrupt is for typed keys. Its key state is on the last of the ports kept for devices, leaving ports 0, 3, 4, and 5 for devices to come.
 
 The keyboard's interrupt is shared, so each key is handled by only one core (see [Interrupts](2-specifications#interrupts)). The screen's refresh is news for every core, so it is not shared, and every core with a handler for it is told.
 
@@ -119,12 +121,12 @@ Device entry `n` is at `F28h + 8n`. The Ozzy's devices come first, in a fixed or
 | Word | Device entry                                                                                   |
 | ---- | ---------------------------------------------------------------------------------------------- |
 | 0    | Type: 1 for the screen, 2 the keyboard, 3 the teletype, 0 for none                             |
-| 1    | Port, or FFFFh for none                                                                        |
+| 1    | Port (the keyboard's typed keys), or FFFFh for none                                            |
 | 2    | Interrupt, or FFFFh for none                                                                   |
 | 3    | Interrupt cores, with bit `n` for core `n`, and bit 15 if it is shared, or 0 for no interrupt  |
 | 4    | Bank of the device's pages, or FFFFh for none                                                  |
 | 5    | First page, or FFFFh for none                                                                  |
-| 6, 7 | The type's own: the screen's columns and rows, and otherwise 0                                 |
+| 6, 7 | The type's own: the screen's columns and rows, the keyboard's first key state port (FFFFh for none) and 0, and otherwise 0 |
 
 * A device's port, interrupt, and pages are always the same (see [Devices](#devices)), but the table gives them anyway, so it describes the hardware whole.
 * The interrupt cores are only cores the Ozzy has, so the screen's, every core, is 0001h on an Ozzy with one core, and the keyboard's, shared by every core, is 8001h.
@@ -139,7 +141,7 @@ For example, the default Ozzy's table is:
 | F08h-F09h  | 0001h, 7FFEh                         | Bank 0: the boot ROM on page 0, and RAM on pages 1 to 14        |
 | F0Ah-F27h  | 0                                    | Banks 1 to 15, which it doesn't have                            |
 | F28h-F2Fh  | 1, FFFFh, 6, 0001h, 0, 0Fh, 50h, 18h | The screen: interrupt 6 on core 0, page 15 of bank 0, 80 by 24  |
-| F30h-F37h  | 2, 1, 1, 8001h, FFFFh, FFFFh, 0, 0   | The keyboard: port 1, and interrupt 1 shared on core 0          |
+| F30h-F37h  | 2, 1, 1, 8001h, FFFFh, FFFFh, 6, 0   | The keyboard: typed keys on port 1 with interrupt 1 shared on core 0, and key state on ports 6 to 15 |
 | F38h-FFFh  | 0                                    | No more devices, and the reserved words                         |
 
 ### The boot ROM
