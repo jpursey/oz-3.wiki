@@ -61,7 +61,7 @@ The keyboard's interrupt is shared, so each key is handled by only one core (see
 
 So with a screen, page 15 of bank 0 must not be RAM.
 
-A device's other keys are its settings, with the names, defaults, and ranges its own page gives: see [Screen](3.3-screen#wiring-and-settings), [Teletype](3.1-teletype#wiring-and-settings), and [Timer](3.4-timer#wiring-and-settings). The keyboard has no settings, so it is only `{ type: "keyboard" }`. A timer's `tick_hz` is at most 65535, as the machine table holds it in a word.
+A device's other keys are its settings, with the names, defaults, and ranges its own page gives: see [Screen](3.3-screen#wiring-and-settings), [Teletype](3.1-teletype#wiring-and-settings), and [Timer](3.4-timer#wiring-and-settings). The keyboard has no settings, so it is only `{ type: "keyboard" }`. A timer's `tick_hz` is at most 65535, as the machine table holds it in a word, and at most `clock_hz`, as the timer ticks at most once a cycle. So an Ozzy slower than 60 Hz needs a slower timer than the default, or none.
 
 #### Errors
 
